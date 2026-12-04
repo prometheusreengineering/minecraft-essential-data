@@ -1,0 +1,75 @@
+name: Check IDs
+
+# Asks Essential whether it knows the IDs a pull request adds to cosmetics.json: one signed-in game, like a record run,
+# with the new IDs added to the list. Fails, naming them, if Essential sends nothing for any of them.
+#
+# Signing in needs the token, which unmerged code must never run next to. So this uses pull_request_target: GitHub runs
+# main's copy of this workflow (a pull request can't change it), from main, which the token's environment accepts, and
+# without waiting for a maintainer's approval (pull requests from cosmetic-ids.yml come from github-actions[bot]).
+# Nothing from the pull request is ever checked out or run:
+# - Read reads its cosmetics.json as data, without the environment, and passes on only IDs that pass the patch's filter
+#   (scripts/pr_ids.py);
+# - Ask runs main's recorder, with those IDs added to main's list.
+#
+# Ask shares record.yml's concurrency group, so one game at a time signs in with the account. A run that was still
+# waiting can be cancelled by a newer one; re-run it.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    paths: [cosmetics.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-ids-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  read:
+    name: Read the new IDs
+    runs-on: ubuntu-latest
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      # main, not the pull request.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read the pull request's list
+        id: ids
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # Only the one file, as data: nothing from the pull request lands in the workspace.
+          git fetch -q --no-tags --depth=1 origin "refs/pull/$PR/head"
+          git show FETCH_HEAD:cosmetics.json > "$RUNNER_TEMP/pr-cosmetics.json"
+          python3 -I scripts/pr_ids.py new cosmetics.json "$RUNNER_TEMP/pr-cosmetics.json" | tee -a "$GITHUB_OUTPUT"
+
+  ask:
+    name: Ask Essential
+    needs: read
+    if: ${{ needs.read.outputs.ids != '' }}
+    runs-on: ubuntu-latest
+    environment: verity-account
+    timeout-minutes: 40
+    concurrency:
+      group: record
+      cancel-in-progress: false
+    env:
+      IDS: ${{ needs.read.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Add the new IDs to the list
+        run: python3 -I scripts/pr_ids.py merge cosmetics.json
+      - name: Record
+        uses: ./.github/actions/record
+        with:
+          token: ${{ secrets.VERITY_MSA_REFRESH_TOKEN }}
+          # Unknown IDs are what this checks, so the recorder mustn't fail on them first.
+          jvm-args: '["-Drecorder.requestedRatio=0"]'
+      - name: Check that Essential knows them
+        run: python3 -I scripts/pr_ids.py known recording.jsonl

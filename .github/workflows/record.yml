@@ -8,6 +8,7 @@ name: Record
 #
 # Only main runs here: no pull_request trigger, and the token's environment (verity-account, deployment branches:
 # main) refuses any other ref. So the only code that ever runs next to the token is code already merged here.
+# The steps up to the recording are .github/actions/record, which check-ids.yml shares.
 
 on:
   schedule:
@@ -39,37 +40,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-      - name: Fetch the latest Essential
-        run: |
-          version="$(scripts/latest-essential.sh)"
-          echo "ESSENTIAL_VERSION=$version" >> "$GITHUB_ENV"
-          scripts/fetch-essential.sh "$version"
-          jq --arg v "$version" '(.mods[] | select(.modrinth == "essential")).version = $v' verity-record.json > profile.json
-          mv profile.json verity-record.json
-      - name: Build and unit test
-        run: mvn -B package
       - name: Record
-        uses: prometheusreengineering/verity@v1
-        env:
-          VERITY_MSA_REFRESH_TOKEN: ${{ secrets.VERITY_MSA_REFRESH_TOKEN }}
+        id: record
+        uses: ./.github/actions/record
         with:
-          profile: verity-record.json
-          report-dir: record-report
+          token: ${{ secrets.VERITY_MSA_REFRESH_TOKEN }}
       - name: Check the recording
-        run: |
-          cp record-report/targets/*/attachments/recording.jsonl recording.jsonl
-          python3 scripts/check_recording.py recording.jsonl
+        run: python3 scripts/check_recording.py recording.jsonl
       - name: Add new cosmetics to cosmetics.json
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # On top of main as it is now (a commit may have landed during the run), without this run's profile edit.
-          git checkout -q -- verity-record.json
+          # On top of main as it is now (a commit may have landed during the run).
           git fetch -q origin main
           git checkout -q -B main origin/main
           new="$(python3 scripts/harvest.py recording.jsonl cosmetics.json)"
@@ -83,6 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ESSENTIAL_VERSION: ${{ steps.record.outputs.essential-version }}
         run: |
           dir="$(mktemp -d)"
           cp recording.jsonl cm-replay/target/cm-replay.jar "$dir"/

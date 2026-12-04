@@ -1,0 +1,56 @@
+name: Record a session
+description: >-
+  Builds and tests the recorder and cm-replay against the latest Essential, then signs one game in with the test
+  account and leaves the recorded session at recording.jsonl. The recorder asks for every ID in cosmetics.json, as it is
+  in the workspace. Shared by record.yml and check-ids.yml, so both record the same way.
+
+inputs:
+  token:
+    description: The test account's refresh token (VERITY_MSA_REFRESH_TOKEN). Reaches only the Verity step.
+    required: true
+  jvm-args:
+    description: A JSON array of extra JVM arguments for the game, e.g. recorder.* properties.
+    default: "[]"
+
+outputs:
+  essential-version:
+    description: The Essential release it recorded with.
+    value: ${{ steps.essential.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: "21"
+        cache: maven
+    - name: Fetch the latest Essential
+      id: essential
+      shell: bash
+      env:
+        JVM_ARGS: ${{ inputs.jvm-args }}
+      run: |
+        version="$(scripts/latest-essential.sh)"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        scripts/fetch-essential.sh "$version"
+        jq --arg v "$version" --argjson args "$JVM_ARGS" \
+          '(.mods[] | select(.modrinth == "essential")).version = $v | .jvm.args = ((.jvm.args // []) + $args)' \
+          verity-record.json > profile.json
+        mv profile.json verity-record.json
+    - name: Build and unit test
+      shell: bash
+      run: mvn -B package
+    - name: Record
+      uses: prometheusreengineering/verity@v1
+      env:
+        VERITY_MSA_REFRESH_TOKEN: ${{ inputs.token }}
+      with:
+        profile: verity-record.json
+        report-dir: record-report
+    - name: Take the recording
+      shell: bash
+      run: |
+        # Undoes the profile edit above, so the workspace holds only the recording and what was checked out.
+        git checkout -q -- verity-record.json
+        cp record-report/targets/*/attachments/recording.jsonl recording.jsonl

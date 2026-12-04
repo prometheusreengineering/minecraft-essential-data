@@ -3,12 +3,12 @@ name: Build
 # Builds and unit-tests the recorder and cm-replay against the latest Essential. No secrets, no environment and no
 # game, so pull requests (forks too) need no approval. Recording happens only in record.yml, on main.
 
+# Nothing built here depends on cosmetics.json's contents, so changes to only it don't run. check-ids.yml checks the
+# IDs a pull request adds.
 on:
   push:
-    paths-ignore: ["**.md", LICENSE]
+    paths-ignore: ["**.md", LICENSE, cosmetics.json]
   pull_request:
-    # Nothing built here reads cosmetics.json, so pull requests changing only it don't run (those cosmetic-ids.yml opens
-    # would otherwise wait for a maintainer to approve the bot's first run). scripts/issue_ids.py checks their IDs.
     paths-ignore: ["**.md", LICENSE, cosmetics.json]
 
 permissions:
