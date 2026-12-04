@@ -8,8 +8,8 @@ name: Cosmetic IDs
 # the script. Runs the code on main (issues events always do), without the account's environment.
 #
 # Opening the pull request needs the repository setting "Allow GitHub Actions to create and approve pull requests".
-# build.yml ignores pull requests that change only cosmetics.json, so these need no approval to run; the script is what
-# checks the IDs.
+# check-ids.yml then asks Essential whether it knows the IDs; build.yml ignores pull requests that change only
+# cosmetics.json.
 
 on:
   issues:
