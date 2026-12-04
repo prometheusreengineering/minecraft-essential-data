@@ -1,7 +1,7 @@
 # minecraft-essential-data
 
 Data for [Prometheus' Essential patch](https://github.com/prometheusreengineering/minecraft-essential), kept up to date
-by an hourly job:
+by a job that runs several times a day:
 
 - **`cosmetics.json`**: every Essential cosmetic id seen so far. The patch downloads it at startup and asks Essential
   for those ids, so cosmetics keep working after they leave the store. The job adds each new id it sees, and never
@@ -16,7 +16,7 @@ by an hourly job:
 
 ## How it works
 
-`record.yml` runs every hour, on main only:
+`record.yml` is scheduled hourly, on main only (GitHub runs it a few times a day):
 
 1. Resolve the latest Essential release on Modrinth (`scripts/latest-essential.sh`) and fetch its Fabric 1.20.1
    build (`scripts/fetch-essential.sh`).
@@ -32,6 +32,9 @@ by an hourly job:
 6. `scripts/harvest.py` adds new ids to `cosmetics.json` and commits them to main.
 7. The recording, `cm-replay.jar` and `manifest.json` replace the single commit on `snapshot`.
 
+If a run fails, its Alert job opens a "Recording is failing" issue (one at a time); the next successful run closes
+it. The issue says what to do when the account's token is the cause.
+
 **What the recording keeps:** the cosmetics side of the session: cosmetics, categories, types, the store, wardrobe
 settings and disabled features.
 
@@ -39,6 +42,17 @@ settings and disabled features.
 - Chat, friends, profile, media, skins and everything else are dropped.
 - The account's unlocked cosmetics are emptied.
 - Its outfits and emote wheels become one blank outfit (default Steve skin) and one blank emote wheel.
+
+## Contributing cosmetic IDs
+
+The job only sees what Essential's store shows now. Cosmetics that left the store before they were recorded need
+someone who still has their IDs. An ID is upper-case letters, digits and underscores, like `TOP_HAT`.
+
+- Open a pull request adding them to `cosmetics.json`, with a title starting with `cosmetics:`; or
+- [open an issue](https://github.com/prometheusreengineering/minecraft-essential-data/issues/new?template=cosmetic_ids.yml) with the IDs.
+
+The patch's [CONTRIBUTING.md](https://github.com/prometheusreengineering/minecraft-essential/blob/main/CONTRIBUTING.md#cosmetic-contributions)
+says where to find IDs on your computer. Once an ID is here, every player gets it at their next startup.
 
 ## The token
 
