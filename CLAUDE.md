@@ -7,9 +7,10 @@ Recorder and replay fixture for the Prometheus Essential patch (`prometheusreeng
   - `record.yml` has no `pull_request` trigger, and its environment (`verity-account`) only deploys main.
   - Never add a trigger or step that runs unmerged code next to `VERITY_MSA_REFRESH_TOKEN`.
   - `build.yml` is the only thing that runs a pull request's code: no secrets, no game.
-  - `check-ids.yml` signs in for pull requests, on `pull_request_target` (main's workflow and code). It may take
-    from the pull request only `cosmetics.json`, read with `git show` and filtered by `scripts/pr_ids.py`; never check
-    out, build or run anything from it.
+  - `check-ids.yml` signs in for pull requests, but runs only from main (called by `cosmetic-ids.yml`, or
+    `workflow_dispatch` with the PR number); GitHub blocks `pull_request_target` on public repositories by default,
+    and we don't allow it. It may take from the pull request only `cosmetics.json`, read with `git show` and filtered
+    by `scripts/pr_ids.py`; never check out, build or run anything from it.
   - The fetch, build and record steps are `.github/actions/record`, shared by `record.yml` and `check-ids.yml`.
 - **The recording is public.** `recorder/.../Recording.java` keeps a narrow allowlist and neutralizes the unlocked,
   outfit and emote-wheel packets. `scripts/check_recording.py` enforces the same rules before publishing. When the

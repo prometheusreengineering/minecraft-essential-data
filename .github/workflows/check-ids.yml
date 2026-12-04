@@ -1,51 +1,85 @@
 name: Check IDs
 
 # Asks Essential whether it knows the IDs a pull request adds to cosmetics.json: one signed-in game, like a record run,
-# with the new IDs added to the list. Fails, naming them, if Essential sends nothing for any of them.
+# with the new IDs added to the list. The result is the pull request's "Cosmetic IDs" commit status, failing and naming
+# them if Essential sends nothing for any of them.
 #
-# Signing in needs the token, which unmerged code must never run next to. So this uses pull_request_target: GitHub runs
-# main's copy of this workflow (a pull request can't change it), from main, which the token's environment accepts, and
-# without waiting for a maintainer's approval (pull requests from cosmetic-ids.yml come from github-actions[bot]).
+# Signing in needs the token, which unmerged code must never run next to, so this never runs on pull request events
+# (GitHub also blocks pull_request_target on public repositories by default). Instead it runs from main:
+# - cosmetic-ids.yml calls it on each pull request it opens or updates;
+# - for any other pull request, a maintainer runs it: gh workflow run check-ids.yml -f pr=NUMBER
 # Nothing from the pull request is ever checked out or run:
 # - Read reads its cosmetics.json as data, without the environment, and passes on only IDs that pass the patch's filter
 #   (scripts/pr_ids.py);
 # - Ask runs main's recorder, with those IDs added to main's list.
 #
 # Ask shares record.yml's concurrency group, so one game at a time signs in with the account. A run that was still
-# waiting can be cancelled by a newer one; re-run it.
+# waiting can be cancelled by a newer one; the status then says to re-run it.
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
-    paths: [cosmetics.json]
+  workflow_call:
+    inputs:
+      pr:
+        description: The pull request to check.
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The pull request to check.
+        type: string
+        required: true
 
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # with pipefail
+
 concurrency:
-  group: check-ids-${{ github.event.pull_request.number }}
+  group: check-ids-${{ inputs.pr }}
   cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  PR: ${{ inputs.pr }}
+  STATUS: Cosmetic IDs
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
   read:
     name: Read the new IDs
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
     outputs:
+      sha: ${{ steps.pr.outputs.sha }}
       ids: ${{ steps.ids.outputs.ids }}
     steps:
       # main, not the pull request.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Read the pull request's list
-        id: ids
-        env:
-          PR: ${{ github.event.pull_request.number }}
+      - name: Find the pull request
+        id: pr
         run: |
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::Not a pull request number."; exit 1; }
+          base="$(gh pr view "$PR" --json state,baseRefName --jq '"\(.state) \(.baseRefName)"')"
+          [ "$base" = "OPEN main" ] || { echo "::error::#$PR isn't an open pull request into main ($base)."; exit 1; }
           # Only the one file, as data: nothing from the pull request lands in the workspace.
           git fetch -q --no-tags --depth=1 origin "refs/pull/$PR/head"
+          sha="$(git rev-parse FETCH_HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
           git show FETCH_HEAD:cosmetics.json > "$RUNNER_TEMP/pr-cosmetics.json"
-          python3 -I scripts/pr_ids.py new cosmetics.json "$RUNNER_TEMP/pr-cosmetics.json" | tee -a "$GITHUB_OUTPUT"
+          gh api -q . "repos/$GH_REPO/statuses/$sha" -f state=pending -f context="$STATUS" -f target_url="$RUN_URL" \
+            -f description="Reading the new IDs"
+      - name: Read the pull request's list
+        id: ids
+        run: python3 -I scripts/pr_ids.py new cosmetics.json "$RUNNER_TEMP/pr-cosmetics.json" | tee -a "$GITHUB_OUTPUT"
 
   ask:
     name: Ask Essential
@@ -57,6 +91,8 @@ jobs:
     concurrency:
       group: record
       cancel-in-progress: false
+    outputs:
+      unknown: ${{ steps.known.outputs.unknown }}
     env:
       IDS: ${{ needs.read.outputs.ids }}
     steps:
@@ -72,4 +108,39 @@ jobs:
           # Unknown IDs are what this checks, so the recorder mustn't fail on them first.
           jvm-args: '["-Drecorder.requestedRatio=0"]'
       - name: Check that Essential knows them
-        run: python3 -I scripts/pr_ids.py known recording.jsonl
+        id: known
+        run: python3 -I scripts/pr_ids.py known recording.jsonl | tee -a "$GITHUB_OUTPUT"
+
+  report:
+    name: Report
+    needs: [read, ask]
+    if: ${{ always() && needs.read.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Set the status
+        env:
+          SHA: ${{ needs.read.outputs.sha }}
+          READ: ${{ needs.read.result }}
+          ASK: ${{ needs.ask.result }}
+          IDS: ${{ needs.read.outputs.ids }}
+          UNKNOWN: ${{ needs.ask.outputs.unknown }}
+        run: |
+          count="$(wc -w <<<"$IDS")"
+          if [ "$READ" = failure ]; then
+            state=failure; description="The list is invalid; see the run's summary"
+          elif [ "$READ" != success ]; then
+            state=error; description="Didn't finish; re-run it"
+          elif [ -z "$IDS" ]; then
+            state=success; description="Adds no new IDs"
+          elif [ "$ASK" = success ]; then
+            state=success; description="Essential knows the $count new IDs"
+          elif [ -n "$UNKNOWN" ] && [ "$UNKNOWN" != 0 ]; then
+            state=failure; description="Essential doesn't know $UNKNOWN of the $count new IDs; see the run's summary"
+          else
+            state=error; description="Couldn't ask Essential ($ASK); re-run it"
+          fi
+          echo "$state: $description"
+          gh api -q . "repos/$GH_REPO/statuses/$SHA" -f state="$state" -f context="$STATUS" -f target_url="$RUN_URL" \
+            -f description="$description"

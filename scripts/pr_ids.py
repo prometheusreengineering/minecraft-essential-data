@@ -3,7 +3,7 @@
 usage:
   python3 scripts/pr_ids.py new cosmetics.json PR_LIST   prints "ids=..." (the IDs PR_LIST adds) for $GITHUB_OUTPUT
   python3 scripts/pr_ids.py merge cosmetics.json         adds the IDs in $IDS, for the recorder to ask for
-  python3 scripts/pr_ids.py known recording.jsonl        fails unless Essential sent every ID in $IDS
+  python3 scripts/pr_ids.py known recording.jsonl        prints "unknown=N"; fails unless Essential sent every ID in $IDS
 
 PR_LIST is the pull request's cosmetics.json: untrusted. It must be the list harvest.py writes (sorted, unique, valid
 IDs, the same formatting), and only IDs that pass the same filter as the patch's (EssentialCosmeticsManager
@@ -55,7 +55,8 @@ def code_list(ids):
 
 def fail(message, details=""):
     summary("### " + message + ("\n\n" + details if details else ""))
-    print("::error file=cosmetics.json::" + message)
+    # stderr: stdout goes to $GITHUB_OUTPUT. The runner reads workflow commands from both.
+    print("::error file=cosmetics.json::" + message, file=sys.stderr)
     sys.exit(1)
 
 
@@ -120,6 +121,7 @@ def cmd_known(recording):
     if not seen:
         sys.exit(f"{recording} has no cosmetics")
     unknown = [i for i in ids if i not in seen]
+    print(f"unknown={len(unknown)}")
     if unknown:
         fail(f"Essential doesn't know {len(unknown)} of the {count(len(ids), 'new ID', 'new IDs')}",
              code_list(unknown) + "\n\nIt sent nothing for these when asked. Check their spelling, or remove them; "
