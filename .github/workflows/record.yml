@@ -100,8 +100,8 @@ jobs:
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" snapshot
 
   # A failed recording is otherwise easy to miss: the patch's CI keeps replaying the last good snapshot and only warns
-  # that it's old. So a failure opens an issue (one at a time), and the next success closes it. Runs without the
-  # account's environment, so it never sees the token.
+  # that it's old. So a second failure in a row opens an issue (one at a time), and the next success closes it. Runs
+  # without the account's environment, so it never sees the token.
   alert:
     name: Alert
     needs: record
@@ -109,9 +109,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       issues: write
+      actions: read # the previous run's result
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.run_id }}
       TITLE: Recording is failing
       RESULT: ${{ needs.record.result }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -130,8 +132,17 @@ jobs:
             echo "Issue #$open is already open."
             exit 0
           fi
+          # One failure is usually a blip, e.g. Maven Central rate-limiting the runner (HTTP 429). A dead token or a
+          # broken recorder fails every run, so only open an issue when the previous finished run failed too.
+          previous="$(gh run list --workflow record.yml --branch main --status completed --limit 20 \
+            --json databaseId,conclusion \
+            --jq "[.[] | select(.databaseId != $RUN_ID and (.conclusion == \"success\" or .conclusion == \"failure\"))][0].conclusion // \"\"")"
+          if [ "$previous" != failure ]; then
+            echo "First failure in a row (the previous run: ${previous:-none}), so no issue yet."
+            exit 0
+          fi
           gh issue create --title "$TITLE" --label bug --body "$(cat <<BODY
-          The record workflow failed: $RUN_URL
+          The record workflow failed twice in a row, most recently: $RUN_URL
 
           Until it records again, the patch's CI replays an older snapshot, and new store cosmetics aren't added to
           \`cosmetics.json\`. This issue closes itself after the next successful run.

@@ -8,8 +8,8 @@ name: Cosmetic IDs
 # the script. Runs the code on main (issues events always do), without the account's environment.
 #
 # Opening the pull request needs the repository setting "Allow GitHub Actions to create and approve pull requests".
-# Pull requests opened with the workflow token don't start other workflows, so build.yml doesn't run on them; the
-# script is what checks the IDs.
+# build.yml ignores pull requests that change only cosmetics.json, so these need no approval to run; the script is what
+# checks the IDs.
 
 on:
   issues:
