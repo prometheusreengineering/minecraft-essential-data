@@ -1,7 +1,7 @@
 name: Record
 
-# Every hour, one game with plain Essential signs in with the test account and records what Essential's servers send
-# (recorder/). Then:
+# Scheduled hourly, though GitHub only runs it a few times a day: one game with plain Essential signs in with the test
+# account and records what Essential's servers send (recorder/). Then:
 # - new cosmetic ids it saw go into cosmetics.json on main, which the Prometheus patch downloads at startup;
 # - the recording (cosmetics only, the account's own data replaced, checked by scripts/check_recording.py) and
 #   cm-replay go to the snapshot branch, which the essential repo's CI replays to every target.
@@ -36,10 +36,10 @@ jobs:
       contents: write
     steps:
       # No credentials in .git/config: the game runs in this workspace. The pushes below pass the token themselves.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -98,3 +98,49 @@ jobs:
           # One commit, replaced each time: readers see the old files or the new ones, never a gap, and no history
           # piles up.
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" snapshot
+
+  # A failed recording is otherwise easy to miss: the patch's CI keeps replaying the last good snapshot and only warns
+  # that it's old. So a failure opens an issue (one at a time), and the next success closes it. Runs without the
+  # account's environment, so it never sees the token.
+  alert:
+    name: Alert
+    needs: record
+    if: ${{ always() && (needs.record.result == 'failure' || needs.record.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Recording is failing
+      RESULT: ${{ needs.record.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open or close the issue
+        run: |
+          open="$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)"
+          if [ "$RESULT" = success ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --comment "Recording works again: $RUN_URL"
+            fi
+            exit 0
+          fi
+          if [ -n "$open" ]; then
+            echo "Issue #$open is already open."
+            exit 0
+          fi
+          gh issue create --title "$TITLE" --label bug --body "$(cat <<BODY
+          The record workflow failed: $RUN_URL
+
+          Until it records again, the patch's CI replays an older snapshot, and new store cosmetics aren't added to
+          \`cosmetics.json\`. This issue closes itself after the next successful run.
+
+          **If the log shows the sign-in failing** (Microsoft or Xbox Live refusing the refresh token), the test
+          account's token has expired or was revoked, e.g. by a password change. Make a new one with
+          \`verity account ci-token <name>\` and replace the \`VERITY_MSA_REFRESH_TOKEN\` secret in the
+          \`verity-account\` environment. The current token was created on 2026-11-09 and is only ever reused, never
+          replaced; if it stops working around 2027-02-07 (90 days later), Microsoft counts refresh token lifetimes from
+          issue rather than from last use, and the workflow should start saving the rotated token.
+          BODY
+          )"
