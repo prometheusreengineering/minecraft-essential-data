@@ -50,6 +50,8 @@ someone who still has their IDs. An ID is upper-case letters, digits and undersc
 
 - Open a pull request adding them to `cosmetics.json`, with a title starting with `cosmetics:`; or
 - [open an issue](https://github.com/prometheusreengineering/minecraft-essential-data/issues/new?template=cosmetic_ids.yml) with the IDs.
+  `cosmetic-ids.yml` turns it into a pull request (`scripts/issue_ids.py` keeps only valid IDs), which a maintainer
+  reviews and merges.
 
 The patch's [CONTRIBUTING.md](https://github.com/prometheusreengineering/minecraft-essential/blob/main/CONTRIBUTING.md#cosmetic-contributions)
 says where to find IDs on your computer. Once an ID is here, every player gets it at their next startup.
