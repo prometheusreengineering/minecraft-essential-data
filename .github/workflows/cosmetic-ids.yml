@@ -5,11 +5,12 @@ name: Cosmetic IDs
 #
 # The issue is untrusted text: it reaches scripts/issue_ids.py only through the environment and stdin, and only IDs
 # that pass the patch's own filter reach the branch, commit and pull request. Comments and descriptions are written by
-# the script. Runs the code on main (issues events always do), without the account's environment.
+# the script. Runs the code on main (issues events always do); only check-ids.yml's Ask job uses the account's
+# environment.
 #
 # Opening the pull request needs the repository setting "Allow GitHub Actions to create and approve pull requests".
-# check-ids.yml then asks Essential whether it knows the IDs; build.yml ignores pull requests that change only
-# cosmetics.json.
+# The check job then runs check-ids.yml on the pull request, which asks Essential whether it knows the IDs; build.yml
+# ignores pull requests that change only cosmetics.json.
 
 on:
   issues:
@@ -17,6 +18,10 @@ on:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash # with pipefail
 
 concurrency:
   group: cosmetic-ids-${{ github.event.issue.number }}
@@ -31,6 +36,8 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -57,6 +64,7 @@ jobs:
           gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/out/comment.md"
           if [ "$CLOSE" = true ]; then gh issue close "$ISSUE" --reason completed; fi
       - name: Open or update the pull request
+        id: pr
         if: ${{ steps.ids.outputs.new != '0' }}
         run: |
           out="$RUNNER_TEMP/out"
@@ -73,4 +81,18 @@ jobs:
           else
             url="$(gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$out/pr.md")"
             gh issue comment "$ISSUE" --body "Thanks! I opened $url to add these; a maintainer will review it."
+            pr="${url##*/}"
           fi
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Check
+    needs: pull-request
+    if: ${{ needs.pull-request.outputs.pr != '' }}
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    uses: ./.github/workflows/check-ids.yml
+    with:
+      pr: ${{ needs.pull-request.outputs.pr }}

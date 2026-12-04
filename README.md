@@ -54,9 +54,10 @@ someone who still has their IDs. An ID is upper-case letters, digits and undersc
   `cosmetic-ids.yml` turns it into a pull request (`scripts/issue_ids.py` keeps only valid IDs), which a maintainer
   reviews and merges.
 
-Either way, `check-ids.yml` signs one game in, asks Essential for the IDs the pull request adds, and fails if it sends
-nothing for any of them, so a misspelled ID never reaches the list. It also rejects a list that isn't sorted and
-formatted like `harvest.py` writes it.
+`check-ids.yml` signs one game in, asks Essential for the IDs a pull request adds, and sets the pull request's
+"Cosmetic IDs" status, failing if Essential sends nothing for any of them, so a misspelled ID never reaches the list.
+It also rejects a list that isn't sorted and formatted like `harvest.py` writes it. It runs by itself on pull requests
+from issues; for any other, a maintainer starts it with `gh workflow run check-ids.yml -f pr=NUMBER`.
 
 The patch's [CONTRIBUTING.md](https://github.com/prometheusreengineering/minecraft-essential/blob/main/CONTRIBUTING.md#cosmetic-contributions)
 says where to find IDs on your computer. Once an ID is here, every player gets it at their next startup.
@@ -66,9 +67,10 @@ says where to find IDs on your computer. Once an ID is here, every player gets i
 `VERITY_MSA_REFRESH_TOKEN` (from `verity account ci-token <name>`) lives only in the `verity-account` environment,
 which is limited to deployment branch `main`, so the only code that runs next to the token is code merged to main:
 - `build.yml` runs a pull request's code, with no secrets and no game.
-- `check-ids.yml` runs on `pull_request_target`: main's copy of the workflow, from main. It reads the pull request's
-  `cosmetics.json` as data, keeps only IDs that pass the patch's filter (`scripts/pr_ids.py`), and records with main's
-  code and those IDs. It never checks out or runs anything from the pull request.
+- `check-ids.yml` never runs on pull request events, only from main: called by `cosmetic-ids.yml` or started by a
+  maintainer. It reads the pull request's `cosmetics.json` as data, keeps only IDs that pass the patch's filter
+  (`scripts/pr_ids.py`), and records with main's code and those IDs. It never checks out or runs anything from the
+  pull request.
 
 Verity never passes the refresh token itself to the game.
 
