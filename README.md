@@ -32,8 +32,9 @@ by a job that runs several times a day:
 6. `scripts/harvest.py` adds new ids to `cosmetics.json` and commits them to main.
 7. The recording, `cm-replay.jar` and `manifest.json` replace the single commit on `snapshot`.
 
-If a run fails, its Alert job opens a "Recording is failing" issue (one at a time); the next successful run closes
-it. The issue says what to do when the account's token is the cause.
+If two runs in a row fail, the Alert job opens a "Recording is failing" issue (one at a time; a single failure is
+usually a blip, like Maven Central rate-limiting the runner); the next successful run closes it. The issue says what to do when the account's token is the
+cause.
 
 **What the recording keeps:** the cosmetics side of the session: cosmetics, categories, types, the store, wardrobe
 settings and disabled features.
