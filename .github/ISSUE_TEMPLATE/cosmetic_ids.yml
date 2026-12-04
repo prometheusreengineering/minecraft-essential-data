@@ -9,7 +9,8 @@ body:
         Prometheus can only bring back a removed cosmetic if it knows the cosmetic's ID. The list is
         [cosmetics.json](https://github.com/prometheusreengineering/minecraft-essential-data/blob/main/cosmetics.json);
         check it first. See [CONTRIBUTING.md](https://github.com/prometheusreengineering/minecraft-essential/blob/main/CONTRIBUTING.md#cosmetic-contributions)
-        for where to find IDs on your computer.
+        for where to find IDs on your computer. A pull request adding the new IDs opens automatically, and edits to
+        this issue update it.
   - type: textarea
     id: ids
     attributes:

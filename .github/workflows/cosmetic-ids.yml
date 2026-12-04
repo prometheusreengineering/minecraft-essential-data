@@ -1,0 +1,76 @@
+name: Cosmetic IDs
+
+# Turns a "Missing legacy cosmetic" issue (.github/ISSUE_TEMPLATE/cosmetic_ids.yml) into a pull request adding its IDs
+# to cosmetics.json, for a maintainer to review and merge. Editing the issue updates the pull request.
+#
+# The issue is untrusted text: it reaches scripts/issue_ids.py only through the environment and stdin, and only IDs
+# that pass the patch's own filter reach the branch, commit and pull request. Comments and descriptions are written by
+# the script. Runs the code on main (issues events always do), without the account's environment.
+#
+# Opening the pull request needs the repository setting "Allow GitHub Actions to create and approve pull requests".
+# Pull requests opened with the workflow token don't start other workflows, so build.yml doesn't run on them; the
+# script is what checks the IDs.
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cosmetic-ids-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  pull-request:
+    name: Pull request
+    if: ${{ github.event.issue.state == 'open' && contains(github.event.issue.body, '### Cosmetic IDs') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      BRANCH: cosmetics/issue-${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read the IDs
+        id: ids
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP/out"
+          printf '%s' "$BODY" | python3 -I "$GITHUB_WORKSPACE/scripts/issue_ids.py" "$GITHUB_WORKSPACE/cosmetics.json" "$ISSUE" \
+            | tee -a "$GITHUB_OUTPUT"
+      - name: Reply
+        if: ${{ steps.ids.outputs.new == '0' }}
+        env:
+          CLOSE: ${{ steps.ids.outputs.close }}
+        run: |
+          gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/out/comment.md"
+          if [ "$CLOSE" = true ]; then gh issue close "$ISSUE" --reason completed; fi
+      - name: Open or update the pull request
+        if: ${{ steps.ids.outputs.new != '0' }}
+        run: |
+          out="$RUNNER_TEMP/out"
+          git checkout -q -B "$BRANCH"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -F "$out/commit.txt" cosmetics.json
+          # Rebuilt from main each time, so an edited issue replaces the branch.
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          title="$(cat "$out/pr-title.txt")"
+          pr="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body-file "$out/pr.md"
+            echo "Updated #$pr."
+          else
+            url="$(gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$out/pr.md")"
+            gh issue comment "$ISSUE" --body "Thanks! I opened $url to add these; a maintainer will review it."
+          fi
