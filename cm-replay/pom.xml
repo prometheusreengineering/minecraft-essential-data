@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>studio.dreamys</groupId>
+    <groupId>ing.prometheusreengineer.minecraft</groupId>
     <artifactId>cm-replay</artifactId>
     <version>1.0.0</version>
     <description>Serves one recorded Essential connection-manager session to many Verity test clients.</description>
@@ -86,7 +86,7 @@
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>studio.dreamys.prometheus.essential.replay.Main</mainClass>
+                                    <mainClass>ing.prometheusreengineer.minecraft.essential.replay.Main</mainClass>
                                     <manifestEntries>
                                         <!-- log4j-api picks its Java 9+ classes from versions/ -->
                                         <Multi-Release>true</Multi-Release>

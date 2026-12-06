@@ -11,7 +11,7 @@
     },
     "entrypoints": {
         "preLaunch": [
-            "studio.dreamys.prometheus.essential.recorder.RecorderFabric"
+            "ing.prometheusreengineer.minecraft.essential.recorder.RecorderFabric"
         ]
     },
     "depends": {
