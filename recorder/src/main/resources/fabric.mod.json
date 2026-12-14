@@ -5,7 +5,7 @@
     "environment": "client",
     "name": "Prometheus Essential recorder",
     "description": "CI only: records plain Essential's cosmetics session for cm-replay. Does nothing unless Verity launched the game.",
-    "license": "GPL-3.0",
+    "license": "AGPL-3.0-or-later",
     "contact": {
         "sources": "https://github.com/prometheusreengineering/minecraft-essential-data"
     },
