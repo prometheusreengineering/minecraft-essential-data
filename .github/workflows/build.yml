@@ -1,14 +1,28 @@
 name: Build
 
-# Builds and unit-tests the recorder and cm-replay against the latest Essential, on pull requests. No secrets, no
-# environment and no game, so pull requests (forks too) need no approval. Recording happens only in record.yml, on main.
-#
-# Pull requests only: pushing a pull request's branch would otherwise run this twice, and on main record.yml builds and
-# runs the same tests (.github/actions/record) before it records. Nothing built here depends on cosmetics.json's
-# contents, so changes to only it don't run; check-ids.yml checks the IDs a pull request adds.
+# Builds and unit-tests the recorder and cm-replay against the latest Essential, on pull requests and pushes to main.
+# No secrets, no environment and no game, so pull requests (forks too) need no approval. Recording happens only in
+# record.yml, on main. Nothing built here depends on cosmetics.json's contents, so changes to only it don't run;
+# check-ids.yml checks the IDs a pull request adds. The same layout as minecraft-dawn-data's build.yml.
 on:
+  push:
+    branches: [main]
+    # The patches' list (minecraft-essential's verity.yml), plus cosmetics.json.
+    paths-ignore: &unaffected
+      # Nothing the build or the game run reads: docs, git and GitHub settings, and local development setup (IntelliJ,
+      # Nix, direnv). Not .gitattributes, which changes the checkout's line endings.
+      - "**.md"
+      - LICENSE
+      - "**/.gitignore"
+      - .github/ISSUE_TEMPLATE/**
+      - .idea/**
+      - .run/**
+      - flake.nix
+      - flake.lock
+      - .envrc
+      - cosmetics.json
   pull_request:
-    paths-ignore: ["**.md", LICENSE, cosmetics.json]
+    paths-ignore: *unaffected
   workflow_dispatch:
 
 permissions:
@@ -20,8 +34,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A merge to main usually holds exactly the code its pull request's run just tested: then this run skips, and every
+  # job after it with it. It runs whenever the code differs (main moved on since), and always on pull requests and
+  # manual runs. The same job is in the patches, the loader, minecraft-lib and jsonproxy.
+  duplicates:
+    name: Skip a tested merge
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      skip: ${{ steps.check.outputs.should_skip }}
+    steps:
+      - id: check
+        uses: fkirc/skip-duplicate-actions@b974a9395958c231af965b70070979a577efa578 # v5.3.2
+        with:
+          skip_after_successful_duplicate: "true"
+          concurrent_skipping: never
+          do_not_skip: '["pull_request", "workflow_dispatch", "schedule", "release"]'
+
   build:
     name: Build
+    needs: duplicates
+    if: ${{ needs.duplicates.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -16,7 +16,17 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["**.md", LICENSE]
+    # The patches' list (minecraft-essential's verity.yml): nothing the build or the recording reads.
+    paths-ignore:
+      - "**.md"
+      - LICENSE
+      - "**/.gitignore"
+      - .github/ISSUE_TEMPLATE/**
+      - .idea/**
+      - .run/**
+      - flake.nix
+      - flake.lock
+      - .envrc
 
 permissions:
   contents: read
