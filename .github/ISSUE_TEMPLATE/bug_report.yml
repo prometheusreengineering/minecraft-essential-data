@@ -1,0 +1,50 @@
+name: Bug report
+description: Recording, the ID list or the replay doesn't work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! This repository records the test session, replays it to the Essential patch's CI and
+        keeps the cosmetic ID list. Problems with the patch in your game go to
+        [minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential/issues/new/choose); IDs to
+        add go in the "Missing legacy cosmetic" form. Never attach a raw recording from your own account.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options: [Recorder, cm-replay, cosmetics.json or the ID checks, The record workflow]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: run
+    attributes:
+      label: Workflow run
+      description: A link to the failing run, if it happened in CI.
+  - type: input
+    id: essential
+    attributes:
+      label: Essential version
+      placeholder: 1.5.2.1
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The command's output, or the game's `logs/latest.log`.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: Nothing I attached holds an account's data or tokens.
+          required: true

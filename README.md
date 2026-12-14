@@ -1,7 +1,11 @@
 # minecraft-essential-data
 
 Data for [Prometheus' Essential patch](https://github.com/prometheusreengineering/minecraft-essential), kept up to date
-by a job that runs several times a day:
+by a job that runs several times a day.
+
+[![Record](https://img.shields.io/github/actions/workflow/status/prometheusreengineering/minecraft-essential-data/record.yml?branch=main&style=for-the-badge&label=Record)](https://github.com/prometheusreengineering/minecraft-essential-data/actions/workflows/record.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/prometheusreengineering/minecraft-essential-data/build.yml?branch=main&style=for-the-badge&label=Build)](https://github.com/prometheusreengineering/minecraft-essential-data/actions/workflows/build.yml)
+[![Discord](https://img.shields.io/discord/1197794960985043034?style=for-the-badge&label=Discord&color=rgb(88%2C%20101%2C%20242)%20)](https://discord.gg/BFDWmPfmXg)
 
 - **`cosmetics.json`**: every Essential cosmetic id seen so far. The patch downloads it at startup and asks Essential
   for those ids, so cosmetics keep working after they leave the store. The job adds each new id it sees, and never
@@ -33,8 +37,8 @@ by a job that runs several times a day:
 7. The recording, `cm-replay.jar` and `manifest.json` replace the single commit on `snapshot`.
 
 If two runs in a row fail, the Alert job opens a "Recording is failing" issue (one at a time; a single failure is
-usually a blip, like Maven Central rate-limiting the runner); the next successful run closes it. The issue says what to do when the account's token is the
-cause.
+usually a blip, like Maven Central rate-limiting the runner); the next successful run closes it. The issue says what
+to do when the account's token is the cause.
 
 **What the recording keeps:** the cosmetics side of the session: cosmetics, categories, types, the store, wardrobe
 settings and disabled features.
@@ -43,6 +47,8 @@ settings and disabled features.
 - Chat, friends, profile, media, skins and everything else are dropped.
 - The account's unlocked cosmetics are emptied.
 - Its outfits and emote wheels become one blank outfit (default Steve skin) and one blank emote wheel.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how the recorder and cm-replay work.
 
 ## Contributing cosmetic IDs
 
@@ -89,15 +95,14 @@ java -jar cm-replay/target/cm-replay.jar verity-report/targets/1.20.1-fabric/att
 join endpoint, through [jsonproxy](https://github.com/prometheusreengineering/jsonproxy)). See the patch repo's
 `verity.json` for how its test clients are pointed at them.
 
-
 ## Disclaimer
 
 This project is intended for educational purposes only. We are not responsible for any damage caused by this project.
 
-Assets belong to their respective owners. This project is not affiliated with Essential or ModCore.
-
-This project was made almost entirely with Claude Opus 5.5 on Medium/High effort.
+Prometheus is not affiliated with or endorsed by Essential or its developers. Essential and its cosmetics belong to
+their owners. Using Prometheus may go against Essential's terms of service: you use it at your own risk, including to
+your Essential account.
 
 ## License
 
-GPLv3 © Prometheus Reengineering
+AGPL-3.0-or-later © Prometheus Reengineering

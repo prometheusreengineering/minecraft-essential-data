@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Recorder and replay fixture for the Prometheus Essential patch (`prometheusreengineering/minecraft-essential`). Read
-`README.md` first.
+`README.md` and `CONTRIBUTING.md` first. minecraft-dawn-data follows this repository: the README, CONTRIBUTING, issue
+forms, PR template, licence (AGPL-3.0-or-later) and workflows have the same layout there, so change both together.
 
 - **Recording runs on main only.**
   - `record.yml` has no `pull_request` trigger, and its environment (`verity-account`) only deploys main.
