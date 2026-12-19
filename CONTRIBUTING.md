@@ -24,8 +24,8 @@ redistributed), then `mvn -B package` builds and tests both modules (Java 17):
 - `recorder`: a Fabric mod that runs next to plain Essential in the recording game. It asks Essential for every ID in
   `cosmetics.json`, as the patch does, and attaches Essential's own packet log, filtered and neutralized, as
   `recording.jsonl`.
-- `cm-replay`: Essential's connection manager on `ws://127.0.0.1:47801` and Mojang's join endpoint on
-  `http://127.0.0.1:47802`, answered from a recording.
+- `cm-replay`: Essential's connection manager on `ws://127.0.0.1:47801`, answered from a recording, and Mojang's join
+  endpoint and discovery document (`/discovery`, for Minecraft 26.3+) on `http://127.0.0.1:47802`.
 
 The tests: `RecordingTest` covers the recording's filter, `EssentialTargetsTest` checks every Essential member the
 recorder uses against the jar's bytecode, and `SessionTest` and `ReplayServerTest` cover the replay.

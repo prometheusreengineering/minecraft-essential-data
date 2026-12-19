@@ -92,7 +92,8 @@ java -jar cm-replay/target/cm-replay.jar verity-report/targets/1.20.1-fabric/att
 ```
 
 `cm-replay` listens on `ws://127.0.0.1:47801` (Essential's connection manager) and `http://127.0.0.1:47802` (Mojang's
-join endpoint, through [jsonproxy](https://github.com/prometheusreengineering/jsonproxy)). See the patch repo's
+join endpoint, and at `/discovery` a discovery document pointing there for Minecraft 26.3+, through
+[jsonproxy](https://github.com/prometheusreengineering/jsonproxy)). See the patch repo's
 `verity.json` for how its test clients are pointed at them.
 
 ## Disclaimer
