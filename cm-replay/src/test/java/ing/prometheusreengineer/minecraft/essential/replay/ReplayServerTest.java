@@ -188,6 +188,23 @@ class ReplayServerTest {
     }
 
     @Test
+    void joinServerServesADiscoveryDocumentPointingAtItself() throws Exception {
+        ing.prometheusreengineer.jsonproxy.ProxyServer join = Main.joinServer(0);
+        join.start();
+        try {
+            String base = "http://127.0.0.1:" + join.port();
+            HttpURLConnection get = (HttpURLConnection) URI.create(base + "/discovery").toURL().openConnection();
+            assertEquals(200, get.getResponseCode());
+            String body = new String(get.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(body.contains("\"join\":{\"uri\":\"" + base + "/session/minecraft/join\"}"), body);
+            assertTrue(body.contains("\"getAttributes\":{\"uri\":\"" + base + "/player/attributes\"}"), body);
+            assertFalse(body.contains("minecraftservices.com") || body.contains("mojang.com"), body);
+        } finally {
+            join.stop();
+        }
+    }
+
+    @Test
     void answersCosmeticRequestsById() throws Exception {
         server.stop(1000);
         serve(SessionTest.WITH_COSMETICS);
