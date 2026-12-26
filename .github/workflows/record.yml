@@ -1,6 +1,6 @@
 name: Record
 
-# Scheduled hourly, though GitHub only runs it a few times a day: one game with plain Essential signs in with the test
+# Every 6 hours, though GitHub runs it less often: one game with plain Essential signs in with the test
 # account and records what Essential's servers send (recorder/). Then:
 # - new cosmetic ids it saw go into cosmetics.json on main, which the Prometheus patch downloads at startup;
 # - the recording (cosmetics only, the account's own data replaced, checked by scripts/check_recording.py) and
@@ -12,7 +12,7 @@ name: Record
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "23 */6 * * *"
   workflow_dispatch:
   push:
     branches: [main]

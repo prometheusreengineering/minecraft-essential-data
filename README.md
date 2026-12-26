@@ -20,7 +20,7 @@ by a job that runs several times a day.
 
 ## How it works
 
-`record.yml` is scheduled hourly, on main only (GitHub runs it a few times a day):
+`record.yml` runs every 6 hours, on main only (GitHub runs it less often):
 
 1. Resolve the latest Essential release on Modrinth (`scripts/latest-essential.sh`) and fetch its Fabric 1.20.1
    build (`scripts/fetch-essential.sh`).
