@@ -20,7 +20,7 @@ for where to find them on your computer.
 ### Building and testing
 
 `scripts/fetch-essential.sh` puts Essential's Fabric 1.20.1 build in `lib/essential.jar` (compile time only; it isn't
-redistributed), then `mvn -B package` builds and tests both modules (Java 17):
+redistributed), then `mvn -B package` builds and tests both modules (it needs JDK 25):
 - `recorder`: a Fabric mod that runs next to plain Essential in the recording game. It asks Essential for every ID in
   `cosmetics.json`, as the patch does, and attaches Essential's own packet log, filtered and neutralized, as
   `recording.jsonl`.
@@ -30,7 +30,7 @@ redistributed), then `mvn -B package` builds and tests both modules (Java 17):
 The tests: `RecordingTest` covers the recording's filter, `EssentialTargetsTest` checks every Essential member the
 recorder uses against the jar's bytecode, and `SessionTest` and `ReplayServerTest` cover the replay.
 
-Every pull request runs `build.yml`: the same build, with no secrets and no game. Recording only ever runs from main
+Every pull request runs `build.yml`: the same build on Linux and Windows, with no secrets and no game. Recording only ever runs from main
 (see the README's [token](README.md#the-token) section), so a change to the recorder is first recorded with the account
 after it's merged. Record locally first when you change it (README, [Locally](README.md#locally)).
 

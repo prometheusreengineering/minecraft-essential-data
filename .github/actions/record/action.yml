@@ -23,7 +23,7 @@ runs:
     - uses: actions/setup-java@v6
       with:
         distribution: temurin
-        java-version: "21"
+        java-version: "25"
         cache: maven
     - name: Fetch the latest Essential
       id: essential
@@ -42,7 +42,7 @@ runs:
       shell: bash
       run: mvn -B package
     - name: Record
-      uses: prometheusreengineering/verity@v1
+      uses: prometheusreengineering/verity@v2
       env:
         VERITY_MSA_REFRESH_TOKEN: ${{ inputs.token }}
       with:

@@ -1,8 +1,7 @@
 # CLAUDE.md
 
 Recorder and replay fixture for the Prometheus Essential patch (`prometheusreengineering/minecraft-essential`). Read
-`README.md` and `CONTRIBUTING.md` first. minecraft-dawn-data follows this repository: the README, CONTRIBUTING, issue
-forms, PR template, licence (AGPL-3.0-or-later) and workflows have the same layout there, so change both together.
+`README.md` and `CONTRIBUTING.md` first.
 
 - **Recording runs on main only.**
   - `record.yml` has no `pull_request` trigger, and its environment (`verity-account`) only deploys main.
@@ -31,4 +30,7 @@ forms, PR template, licence (AGPL-3.0-or-later) and workflows have the same layo
 - **Building locally:** Maven isn't on PATH on the maintainer's machine; use IntelliJ's
   (`"/c/Program Files/JetBrains/IntelliJ IDEA 2025.3/plugins/maven-plugin/lib/maven3/bin/mvn.cmd"`). `jq` isn't
   installed either, so copy an Essential `fabric_1-20-1` jar to `lib/essential.jar` by hand.
-- **Code style:** Java 17 in both modules; match the surrounding code; sparse comments that explain why.
+- **CI:** `build.yml` builds and tests on Linux and Windows with JDK 25; `pr-report.yml` posts the Tests check and the
+  Discord embed. The scripts behind both come from
+  [prometheusreengineering/.github](https://github.com/prometheusreengineering/.github): change them there.
+- **Code style:** Java 8 in `recorder`, which runs in game, and Java 25 in `cm-replay` and every test; match the surrounding code; sparse comments that explain why.
