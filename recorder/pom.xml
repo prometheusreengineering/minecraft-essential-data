@@ -10,7 +10,9 @@
     <description>Records plain Essential's cosmetics session on Fabric 1.20.1 for cm-replay.</description>
 
     <properties>
-        <maven.compiler.release>17</maven.compiler.release>
+        <!-- Java 8, like everything that runs inside Minecraft. -->
+        <maven.compiler.release>8</maven.compiler.release>
+        <maven.compiler.testRelease>25</maven.compiler.testRelease>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -54,6 +56,13 @@
             <version>latest</version>
             <scope>system</scope>
             <systemPath>${project.basedir}/../lib/essential.jar</systemPath>
+        </dependency>
+        <!-- Essential's classes refer to Kotlin's, which its jar only has nested: javac needs them. -->
+        <dependency>
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-stdlib</artifactId>
+            <version>1.9.23</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
