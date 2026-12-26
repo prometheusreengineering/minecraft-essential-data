@@ -87,23 +87,27 @@ final class Recording {
         if (!packet.has("payload") || !packet.get("payload").isJsonObject()) return false;
         JsonObject payload = packet.getAsJsonObject("payload");
         switch (name) {
-            case UNLOCKED -> packet.add("payload", blank(payload));
-            case OUTFITS -> replaceFirst(payload, "outfits", outfit -> {
-                outfit.addProperty("a", "1");
-                outfit.addProperty("b", "Outfit #1");
-                if (outfit.has("c")) outfit.addProperty("c", "0;" + STEVE); // skinTexture: model;hash
-                if (outfit.has("f")) outfit.addProperty("f", true); // selected
-                if (outfit.has("j")) outfit.addProperty("j", "1"); // skinId
-            });
-            case EMOTE_WHEELS -> replaceFirst(payload, "a", wheel -> {
-                wheel.addProperty("a", "1");
-                if (wheel.has("b")) wheel.addProperty("b", true); // selected
-            });
-            default -> {
+            case UNLOCKED:
+                packet.add("payload", blank(payload));
+                return true;
+            case OUTFITS:
+                replaceFirst(payload, "outfits", outfit -> {
+                    outfit.addProperty("a", "1");
+                    outfit.addProperty("b", "Outfit #1");
+                    if (outfit.has("c")) outfit.addProperty("c", "0;" + STEVE); // skinTexture: model;hash
+                    if (outfit.has("f")) outfit.addProperty("f", true); // selected
+                    if (outfit.has("j")) outfit.addProperty("j", "1"); // skinId
+                });
+                return true;
+            case EMOTE_WHEELS:
+                replaceFirst(payload, "a", wheel -> {
+                    wheel.addProperty("a", "1");
+                    if (wheel.has("b")) wheel.addProperty("b", true); // selected
+                });
+                return true;
+            default:
                 return false;
-            }
         }
-        return true;
     }
 
     /** Keeps one entry of the array, blanked and then given the fixed values; an empty array stays empty. */

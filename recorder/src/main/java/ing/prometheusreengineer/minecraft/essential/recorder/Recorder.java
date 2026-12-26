@@ -20,6 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * Signs plain Essential in (Verity provides the account), asks it for every cosmetic in the bundled
@@ -64,7 +65,7 @@ public final class Recorder {
         long now = System.nanoTime();
         long elapsed = now - phaseStart;
         switch (phase) {
-            case START -> {
+            case START: {
                 // Essential's connect loop waits for its Terms of Service, which nobody can accept in a fresh headless
                 // instance; Verity sandboxes the game and home folders, so this only answers for the test instance.
                 Verity.test("Essential's Terms of Service accepted", () -> {
@@ -73,8 +74,9 @@ public final class Recorder {
                 });
                 requested = bundledList();
                 next(Phase.CONNECT, now);
+                break;
             }
-            case CONNECT -> {
+            case CONNECT: {
                 if (connection.isOpen()) {
                     Verity.pass("connected to Essential's servers after " + seconds(elapsed));
                     // Through InfraCosmeticsData, like the patch: they count as active requests, so "loaded" waits.
@@ -85,8 +87,9 @@ public final class Recorder {
                             + ". Is the account signed in (VERITY_MSA_REFRESH_TOKEN), and are Essential's servers up?");
                     done(false);
                 }
+                break;
             }
-            case LOAD -> {
+            case LOAD: {
                 if (Boolean.TRUE.equals(stateValue(cosmetics, "getCosmeticsLoaded"))) {
                     Verity.pass("Essential loaded its cosmetics after " + seconds(elapsed));
                     next(Phase.SETTLE, now);
@@ -95,8 +98,9 @@ public final class Recorder {
                     Verity.fail("Essential loaded its cosmetics", "still loading after " + seconds(elapsed));
                     done(false);
                 }
+                break;
             }
-            case SETTLE -> {
+            case SETTLE: {
                 int count = loadedIds(cosmetics).size();
                 if (count != lastCount) {
                     lastCount = count;
@@ -106,8 +110,10 @@ public final class Recorder {
                     evaluate(cosmetics);
                     done(true);
                 }
+                break;
             }
-            default -> {}
+            default:
+                break;
         }
     }
 
@@ -180,7 +186,7 @@ public final class Recorder {
     }
 
     private static String cap(Set<String> ids) {
-        return ids.size() <= 30 ? ids.toString() : ids.stream().limit(30).toList() + " and " + (ids.size() - 30) + " more";
+        return ids.size() <= 30 ? ids.toString() : ids.stream().limit(30).collect(Collectors.toList()) + " and " + (ids.size() - 30) + " more";
     }
 
     private static String seconds(long nanos) {
